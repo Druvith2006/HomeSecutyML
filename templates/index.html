@@ -1,0 +1,316 @@
+{% extends "base.html" %}
+
+{% block body %}
+<header class="topbar">
+    <div class="brand-lockup">
+        <div class="brand-mark" aria-hidden="true">
+            <span class="brand-rings"></span>
+            <span class="brand-core"></span>
+        </div>
+        <div class="brand-copy">
+            <div class="brand-name">{{ app_name }}</div>
+            <div class="brand-sub">TACTICAL CONTROL PANEL</div>
+        </div>
+        <div class="brand-divider"></div>
+        <div class="top-stat">
+            <span class="top-stat-label">SYSTEM_MODE</span>
+            <strong id="backendState" class="top-stat-value">STANDBY</strong>
+        </div>
+        <div class="top-stat">
+            <span class="top-stat-label">SYS_HEALTH</span>
+            <strong id="healthChip" class="top-stat-value top-stat-value-cyan">NOMINAL</strong>
+        </div>
+    </div>
+
+    <nav class="topnav" aria-label="Primary">
+        <a class="topnav-link is-active" href="#viewerPane">MONITOR</a>
+        <a class="topnav-link" href="#feedPane">ALERTS</a>
+        <a class="topnav-link" href="#analysisPane">METRICS</a>
+    </nav>
+
+    <div class="topbar-aside">
+        <div class="clock-block">
+            <div id="clock" class="clock">--:--:--</div>
+            <div id="dateLabel" class="date-label">-- --- ----</div>
+        </div>
+        <div class="operator-avatar" aria-label="Operator">CCTV</div>
+    </div>
+</header>
+
+<aside class="side-rail" aria-label="Sidebar">
+    <button class="rail-button is-active" type="button" data-scroll-target="viewerPane" title="Camera Feed">
+        <span class="material-symbols-outlined">videocam</span>
+        <span class="rail-label">Feed</span>
+    </button>
+    <button class="rail-button" type="button" data-scroll-target="feedPane" title="Event Log">
+        <span class="material-symbols-outlined">warning</span>
+        <span class="rail-label">Threats</span>
+    </button>
+    <button class="rail-button" type="button" data-scroll-target="analysisPane" title="Analytics">
+        <span class="material-symbols-outlined">leaderboard</span>
+        <span class="rail-label">Analytics</span>
+    </button>
+</aside>
+
+<main class="workspace">
+    <!-- Left Column: Video Feed & Primary Controls -->
+    <section class="viewer-column" id="viewerPane">
+        <section class="hud-panel viewport-panel">
+            <div class="panel-corners">
+                <span></span><span></span><span></span><span></span>
+            </div>
+
+            <div class="viewport-head">
+                <div class="viewport-heading">
+                    <div class="eyebrow">FEED_MONITOR // VIDEO_STREAM</div>
+                    <h1 id="modeLabel">PROTECTED_ZONE_ALPHA_01</h1>
+                    <p id="viewerCaption" class="viewport-caption">Upload a video to initialize surveillance.</p>
+                </div>
+                <div class="viewport-meta">
+                    <div id="systemStatus" class="system-status">SYS_STATUS: STANDBY</div>
+                    <div class="meta-stack">
+                        <span id="roiState" class="meta-pill">ROI_PENDING</span>
+                        <span id="streamStatus" class="meta-flag">ENCRYPTION: ACTIVE</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="video-stage" id="viewerStage">
+                <div class="scanline"></div>
+                <div class="vignette"></div>
+                <div class="cctv-grid"></div>
+
+                <!-- Telemetry Overlays inside the Monitor -->
+                <div class="cctv-overlay cctv-overlay-top-left">
+                    <div class="cctv-source">CAM_01 // MULTI_NODE</div>
+                    <div class="cctv-ip">LOC_PORT_5000</div>
+                </div>
+                <div class="cctv-overlay cctv-overlay-top-right">
+                    <div class="cctv-rec-badge" id="cctvRecBadge">
+                        <span class="cctv-rec-dot"></span>
+                        <span>REC</span>
+                    </div>
+                    <div class="cctv-time" id="cctvLocalTime">00:00:00</div>
+                </div>
+                <div class="cctv-overlay cctv-overlay-bottom-left">
+                    <div class="cctv-state">AUTO_ARM_ACTIVE</div>
+                    <div class="cctv-fps-label">FEED_RATE: <strong id="detectionFps">0.0</strong> FPS</div>
+                </div>
+                <div class="cctv-overlay cctv-overlay-bottom-right">
+                    <div>LATENCY: <strong id="latencyValue">--</strong></div>
+                    <div>RESOLUTION: <strong id="dataRateValue">--</strong></div>
+                </div>
+
+                <div class="cctv-crosshair">
+                    <div class="ch-h"></div>
+                    <div class="ch-v"></div>
+                </div>
+
+                <!-- Media Elements -->
+                <video
+                    id="previewVideo"
+                    class="viewer-media"
+                    controls
+                    muted
+                    playsinline
+                    preload="metadata"
+                    loop
+                    hidden
+                ></video>
+                <img id="streamImage" class="viewer-media" alt="Detection stream" hidden>
+                <canvas id="overlayCanvas" class="viewer-overlay" hidden></canvas>
+
+                <!-- Empty State Screen -->
+                <div id="viewerEmpty" class="viewer-empty">
+                    <div class="viewer-empty-card">
+                        <span class="material-symbols-outlined cctv-alert-icon">videocam_off</span>
+                        <strong>FEED DISCONNECTED</strong>
+                        <p>No source video loaded. Activate a node to begin monitoring.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Relocated & Prominent Control Console Card -->
+        <section class="hud-panel controls-card" id="controlsPane">
+            <div class="panel-corners">
+                <span></span><span></span><span></span><span></span>
+            </div>
+            
+            <div class="card-head">
+                <div>
+                    <div class="card-kicker">CONTROL_BOARD</div>
+                    <h2>Surveillance Diagnostics & Commands</h2>
+                </div>
+            </div>
+
+            <!-- Hidden elements for JS compatibility -->
+            <input id="videoInput" type="file" accept="video/*" style="display: none;">
+            <button id="saveZoneButton" style="display: none;" type="button"></button>
+            <button id="clearAlertsButton" style="display: none;" type="button"></button>
+
+            <!-- Prominent horizontal operator key deck -->
+            <div class="console-deck">
+                <button id="uploadButton" class="console-btn btn-upload" type="button">
+                    <span class="material-symbols-outlined">cloud_upload</span>
+                    UPLOAD VIDEO
+                </button>
+                <button id="drawButton" class="console-btn btn-draw" type="button">
+                    <span class="material-symbols-outlined">draw</span>
+                    DRAW ROI
+                </button>
+                <button id="clearZoneButton" class="console-btn btn-clear-roi" type="button">
+                    <span class="material-symbols-outlined">layers_clear</span>
+                    CLEAR ROI
+                </button>
+                <button id="startButton" class="console-btn btn-start" type="button">
+                    <span class="material-symbols-outlined">play_circle</span>
+                    START DETECTION
+                </button>
+                <button id="stopButton" class="console-btn btn-stop" type="button">
+                    <span class="material-symbols-outlined">stop_circle</span>
+                    STOP DETECTION
+                </button>
+            </div>
+
+            <div class="terminal-status">
+                <div class="terminal-header">
+                    <span class="terminal-dot"></span>
+                    <span class="terminal-title">CONSOLE MONITOR</span>
+                </div>
+                <div class="terminal-body">
+                    <div class="terminal-line"><span class="term-prompt">&gt;</span> <span id="statusMessage">Awaiting command...</span></div>
+                    <div class="terminal-hint" id="statusHint">
+                        Left-click the feed monitor to plot the region coordinates.
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Metric Display Panel -->
+        <section class="metric-grid">
+            <article class="metric-card metric-card-cyan">
+                <span class="metric-label">MOTION INTRUSIONS</span>
+                <strong id="intrusionCount">0</strong>
+            </article>
+            <article class="metric-card metric-card-red" id="breachMetricCard">
+                <span class="metric-label">SECURITY BREACHES</span>
+                <strong id="alertCount">0</strong>
+            </article>
+            <article class="metric-card metric-card-green">
+                <span class="metric-label">ZONE INTEGRITY</span>
+                <strong id="zoneIntegrityValue">0%</strong>
+            </article>
+            <article class="metric-card metric-card-blue">
+                <span class="metric-label">PIPELINE RATE</span>
+                <strong id="pipelineFpsValue">0.0 FPS</strong>
+            </article>
+        </section>
+    </section>
+
+    <!-- Right Column: Logs, Analytics & Sync -->
+    <aside class="sidebar-column">
+        <!-- Threat Log Card -->
+        <section class="hud-card feed-card" id="feedPane">
+            <div class="card-head">
+                <div>
+                    <div class="card-kicker">THREAT_DETECTION</div>
+                    <h2>Alert Log</h2>
+                </div>
+                <div class="feed-header-actions">
+                    <button id="refreshStatusButton" class="console-btn btn-tiny" type="button" title="Refresh">
+                        <span class="material-symbols-outlined">refresh</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="alert-preview" id="latestAlertPanel">
+                <div class="alert-badge" id="latestAlertBadge">SYSTEM_CLEAR</div>
+                <div class="alert-preview-time" id="latestAlertTime">NO ACTIVE EVENT</div>
+                <div class="alert-preview-title" id="latestAlertTitle">Awaiting anomaly detection.</div>
+                <p id="latestAlertNote" class="alert-preview-note">
+                    Upload a video and define the protected ROI to start logging.
+                </p>
+                <img id="latestAlertImage" class="alert-preview-image" alt="Latest alert preview" hidden>
+            </div>
+
+            <div class="log-section">
+                <div class="section-label">RECENT DETECTED EVENTS</div>
+                <ul id="alertList" class="feed-list">
+                    <li class="feed-empty">No alerts recorded yet.</li>
+                </ul>
+            </div>
+        </section>
+
+        <!-- Session Metrics Card -->
+        <section class="hud-card analysis-card" id="analysisPane">
+            <div class="card-head">
+                <div>
+                    <div class="card-kicker">METRICS_LOG</div>
+                    <h2>Session Info</h2>
+                </div>
+            </div>
+
+            <dl class="analysis-grid">
+                <div>
+                    <dt>VIDEO SOURCE</dt>
+                    <dd id="videoName">No media loaded</dd>
+                </div>
+                <div>
+                    <dt>RESOLUTION</dt>
+                    <dd id="videoResolution">-</dd>
+                </div>
+                <div>
+                    <dt>DURATION</dt>
+                    <dd id="videoDuration">-</dd>
+                </div>
+                <div>
+                    <dt>ROI POINTS</dt>
+                    <dd id="roiPointCount">0</dd>
+                </div>
+                <div>
+                    <dt>INTRUDERS</dt>
+                    <dd id="analysisIntruderCount">0</dd>
+                </div>
+                <div>
+                    <dt>ALERTS</dt>
+                    <dd id="analysisAlertCount">0</dd>
+                </div>
+            </dl>
+
+            <div class="progress-panel">
+                <div class="progress-head">
+                    <span>ZONE SECURITY STRENGTH</span>
+                    <strong id="zoneIntegrityDetail">PENDING</strong>
+                </div>
+                <div class="progress-bar" aria-hidden="true">
+                    <span id="zoneIntegrityBar"></span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Global Sync Card -->
+        <section class="hud-card sync-card" id="syncPane">
+            <div class="card-head">
+                <div>
+                    <div class="card-kicker">NETWORK_STATUS</div>
+                    <h2>Sync Integrity</h2>
+                </div>
+                <strong id="syncState" class="sync-state">STANDBY</strong>
+            </div>
+
+            <div class="sync-bars" aria-hidden="true">
+                <span></span><span></span><span></span><span></span><span></span>
+            </div>
+
+            <div class="sync-footer">SECUREVISION TACTICAL HUD v4.5 // LINK OK</div>
+        </section>
+    </aside>
+</main>
+
+<footer class="bottom-bar">
+    <span>SYSTEM: ARMED</span>
+    <span>ENCRYPTION: AES-256</span>
+    <span>STATUS: NOMINAL</span>
+</footer>
+{% endblock %}

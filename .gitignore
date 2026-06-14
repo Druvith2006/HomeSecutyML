@@ -1,0 +1,49 @@
+# Python virtual environment
+.venv/
+venv/
+ENV/
+env/
+
+# Python compiled files / cache
+**/__pycache__/
+*.py[cod]
+*$py.class
+
+# Log files
+*.log
+flask.err.log
+flask.out.log
+flask5001.err.log
+flask5001.out.log
+
+# Databases
+data/sqlite/
+*.db
+*.sqlite
+*.sqlite3
+
+# Project uploads and alerts (motion footage and snapshots)
+data/
+Alerts/
+Footage/
+ROI/
+roi/
+
+# Large weights and model files
+*.pt
+*.pth
+Models/
+
+# Local environment configs
+.env
+
+# User-specific scripts/shortcuts
+terminal.txt
+
+# OS-specific files
+.DS_Store
+Thumbs.db
+
+# IDE configuration directories
+.vscode/
+.idea/
